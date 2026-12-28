@@ -6,8 +6,9 @@ from typing import Optional
 import sys
 
 import pandas as pd
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
+from fastapi.staticfiles import StaticFiles
 from PyPDF2 import PdfReader
 from PyPDF2.errors import PdfReadError
 
@@ -16,6 +17,8 @@ sys.path.insert(0, str(ROOT / "ipynb"))
 from noc_recommender import NocRecommender  # noqa: E402
 
 DATASET = ROOT / "dataset" / "noc_2021_version_1.0_-_elements (1).csv"
+FRONTEND_DIST = ROOT / "frontend" / "dist"
+frontend_files = StaticFiles(directory=FRONTEND_DIST, html=True, check_dir=False)
 MAX_PDF_BYTES = 5 * 1024 * 1024
 MAX_TEXT_CHARS = 100_000
 inference_lock = Lock()
@@ -117,3 +120,15 @@ async def recommendations(
             detail="Please provide at least 40 characters of readable resume text. Scanned PDFs may need OCR.",
         )
     return {"results": await run_in_threadpool(rank_resume, text)}
+
+
+@app.api_route("/{path:path}", methods=["GET", "HEAD"], include_in_schema=False)
+async def frontend(path: str, request: Request):
+    if path == "api" or path.startswith("api/"):
+        raise HTTPException(status_code=404, detail="Not Found")
+    if not (FRONTEND_DIST / "index.html").is_file():
+        raise HTTPException(
+            status_code=503,
+            detail="Frontend build not found. Run npm run build in the frontend folder.",
+        )
+    return await frontend_files.get_response(path, request.scope)

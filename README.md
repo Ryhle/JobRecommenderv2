@@ -11,7 +11,7 @@ JobRecommenderv2 is a local prototype for exploring Canadian National Occupation
 3. The recommender combines TF-IDF matching with sentence embeddings from `all-mpnet-base-v2`. A heuristic education penalty can affect the ranking.
 4. The React interface displays the top five occupation groups. Rankings are not confidence scores or proof that a person meets the requirements.
 
-The model and resume are processed locally during inference. This prototype is intended for local use, not public deployment.
+When the server runs on your computer, the model and resume are processed locally. If the app is hosted elsewhere, resumes are sent to that server. This prototype lacks the security controls needed for public deployment.
 
 ## Prerequisites
 
@@ -54,22 +54,35 @@ cd ..
 
 ## Run the application
 
-Start the API from the project root, with the Python environment activated:
+On Windows, after completing setup, double-click `start-servers.bat` or run `.\start-servers.bat` from the project root. The launcher builds the React frontend and starts one FastAPI server. Open <http://127.0.0.1:8000/> once the server is ready; close its window to stop it.
+
+The launcher uses an active virtual or Conda environment if available, then the documented virtual environment, a local Anaconda `tf` environment, or Python on `PATH`. It checks that port 8000 is available before starting.
+
+Alternatively, build the frontend and start the server manually:
+
+From the project root, with the Python environment activated:
 
 ```powershell
+cd frontend
+npm run build
+cd ..
 python -m uvicorn backend.app:app --host 127.0.0.1 --port 8000
 ```
 
-In a second PowerShell terminal, start the frontend:
+Open <http://127.0.0.1:8000/>. Choose **Upload PDF** or **Paste text**, then select **Explore my matches**. Expand a result to see example titles and requirements.
+
+The first request loads the model and embeds the NOC descriptions, so it can take a while. Later requests reuse the loaded model while the API is running. Stop the server with `Ctrl+C` in its terminal.
+
+### Frontend development
+
+For Vite's live updates, run the API as above and start Vite in a second terminal:
 
 ```powershell
 cd frontend
 npm run dev
 ```
 
-Open the localhost URL printed by Vite, normally <http://127.0.0.1:5173/>. Choose **Upload PDF** or **Paste text**, then select **Explore my matches**. Expand a result to see example titles and requirements.
-
-The first request loads the model and embeds the NOC descriptions, so it can take a while. Later requests reuse the loaded model while the API is running. Stop either server with `Ctrl+C` in its terminal.
+Open the localhost URL printed by Vite, normally <http://127.0.0.1:5173/>. Vite proxies `/api` requests to FastAPI on port 8000. Rebuild the frontend before using the single-server view after changing React files.
 
 ### Input limits
 
@@ -94,6 +107,7 @@ frontend/      React and Vite application
 ipynb/         Analysis notebook and recommendation logic
 models/        Local model files (Git-ignored)
 sample resume/ Local sample resumes (Git-ignored)
+backup/        Local workflow backups (Git-ignored)
 ```
 
 ## Tests
@@ -109,7 +123,8 @@ npm run build
 
 ## Troubleshooting
 
-- **Cannot reach the API:** Confirm the backend is running on port 8000. The frontend proxies `/api` requests to `http://127.0.0.1:8000`.
+- **Cannot reach the application:** Confirm FastAPI is running on port 8000. For Vite development, it must also be running for `/api` requests.
+- **Frontend build not found:** Run `npm run build` in the `frontend` folder, then open the FastAPI URL.
 - **Model not found:** Complete the one-time model download above and keep the files in `models/all-mpnet-base-v2/`.
 - **No readable PDF text:** Try a text-based PDF or run OCR first.
 - **Slow first search:** Loading the model and preparing NOC embeddings happens on the first request. The API health endpoint only confirms that the server is reachable; it does not preload the model.

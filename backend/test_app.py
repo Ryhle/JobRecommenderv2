@@ -2,6 +2,7 @@ from io import BytesIO
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
+from fastapi.staticfiles import StaticFiles
 from PyPDF2 import PdfWriter
 from PyPDF2.generic import DecodedStreamObject, DictionaryObject, NameObject
 
@@ -73,3 +74,29 @@ def test_scanned_or_empty_pdf_explains_ocr():
     response = client.post("/api/recommendations", files={"file": ("scan.pdf", output.getvalue(), "application/pdf")})
     assert response.status_code == 422
     assert "OCR" in response.json()["detail"]
+
+
+def test_frontend_and_api_share_server(monkeypatch, tmp_path):
+    (tmp_path / "index.html").write_text("<html>Career Mapper</html>", encoding="utf-8")
+    assets = tmp_path / "assets"
+    assets.mkdir()
+    (assets / "app.js").write_text("console.log('app');", encoding="utf-8")
+    monkeypatch.setattr(api, "FRONTEND_DIST", tmp_path)
+    monkeypatch.setattr(api, "frontend_files", StaticFiles(directory=tmp_path, html=True))
+
+    assert client.get("/").text == "<html>Career Mapper</html>"
+    assert client.head("/").status_code == 200
+    assert client.get("/assets/app.js").text == "console.log('app');"
+    assert client.get("/assets/missing.js").status_code == 404
+    assert client.get("/api/health").json() == {"status": "ok"}
+    assert client.get("/api/unknown").status_code == 404
+
+
+def test_missing_frontend_build_reports_error_without_breaking_api(monkeypatch, tmp_path):
+    monkeypatch.setattr(api, "FRONTEND_DIST", tmp_path / "missing")
+
+    response = client.get("/")
+    assert response.status_code == 503
+    assert "npm run build" in response.json()["detail"]
+    assert client.get("/api/health").json() == {"status": "ok"}
+    assert client.get("/api/unknown").status_code == 404

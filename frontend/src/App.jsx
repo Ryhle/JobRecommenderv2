@@ -109,7 +109,7 @@ function App() {
             <div className="eyebrow"><span className="eyebrow-line" /> A DIFFERENT WAY TO EXPLORE</div>
             <h1>Your experience has<br /><em>more than one path.</em></h1>
             <p>Discover Canadian occupation groups that align with your skills and experience.</p>
-            <div className="hero-note"><Icon name="spark" size={16} /> Powered by NOC 2021 &amp; local AI matching</div>
+            <div className="hero-note"><Icon name="spark" size={16} /> Powered by NOC 2021 &amp; AI-assisted matching</div>
           </div>
           <div className="hero-art" aria-hidden="true">
             <span className="art-ring ring-one" /><span className="art-ring ring-two" /><span className="art-ring ring-three" />
@@ -165,7 +165,7 @@ function App() {
               {loading && <p className="loading-note" role="status">The local model may take a little longer on the first search.</p>}
             </form>
 
-            <div className="privacy-note"><Icon name="shield" size={19} /><p><strong>Processed locally.</strong> Your resume is analyzed on this computer, not sent to an external AI service.</p></div>
+            <div className="privacy-note"><Icon name="shield" size={19} /><p><strong>Resume privacy.</strong> Your resume is processed by the server running this app. If it is hosted elsewhere, your resume is sent to that server.</p></div>
           </section>
 
           <section className="panel results-panel" aria-labelledby="results-heading">
