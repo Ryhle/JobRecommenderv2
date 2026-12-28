@@ -3,7 +3,6 @@ import re
 from pathlib import Path
 
 import numpy as np
-from sentence_transformers import SentenceTransformer
 from sklearn.feature_extraction.text import TfidfVectorizer
 
 # Kaggle resume-dataset category -> plausible NOC 2021 unit groups (hand curated)
@@ -160,6 +159,8 @@ def zscore(x):
 
 class NocRecommender:
     def __init__(self, noc, model_name=None, device=None):
+        from sentence_transformers import SentenceTransformer
+
         self.noc = noc.reset_index(drop=True)
         self.codes = self.noc["noc_code"].to_numpy()
         use_local_model = model_name is None
@@ -234,6 +235,23 @@ class NocRecommender:
         out["score"] = score[top].round(3)
         out["required_edu"] = self.req_edu[top]
         out.attrs["detected_education"] = doc["edu"]
+        return out
+
+
+class TfidfRecommender:
+    """Whole-resume TF-IDF baseline used in the notebook evaluation."""
+
+    def __init__(self, noc):
+        self.noc = noc.reset_index(drop=True)
+        self.tfidf = TfidfVectorizer(stop_words="english", ngram_range=(1, 2), min_df=2, sublinear_tf=True)
+        self.tfidf_matrix = self.tfidf.fit_transform(self.noc["job_text"])
+
+    def recommend(self, raw_text, top_n=5):
+        resume = self.tfidf.transform([clean_resume(raw_text)])
+        score = (self.tfidf_matrix @ resume.T).toarray().ravel()
+        top = np.argsort(score)[::-1][:top_n]
+        out = self.noc.iloc[top][["noc_code", "title", "illustrative_examples", "employment_requirements"]].copy()
+        out["score"] = score[top].round(3)
         return out
 
 

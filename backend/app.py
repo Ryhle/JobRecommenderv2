@@ -3,6 +3,7 @@ from io import BytesIO
 from pathlib import Path
 from threading import Lock
 from typing import Optional
+import os
 import sys
 
 import pandas as pd
@@ -14,7 +15,7 @@ from PyPDF2.errors import PdfReadError
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "ipynb"))
-from noc_recommender import NocRecommender  # noqa: E402
+from noc_recommender import NocRecommender, TfidfRecommender  # noqa: E402
 
 DATASET = ROOT / "dataset" / "noc_2021_version_1.0_-_elements (1).csv"
 FRONTEND_DIST = ROOT / "frontend" / "dist"
@@ -70,12 +71,21 @@ def load_occupations():
 
 @lru_cache(maxsize=1)
 def get_recommender():
-    return NocRecommender(load_occupations())
+    mode = os.environ.get("NOC_RECOMMENDER_MODE", "hybrid")
+    if mode == "tfidf":
+        return TfidfRecommender(load_occupations())
+    if mode == "hybrid":
+        return NocRecommender(load_occupations())
+    raise ValueError(f"Unknown NOC_RECOMMENDER_MODE: {mode!r}; expected 'hybrid' or 'tfidf'.")
 
 
 def rank_resume(text):
     with inference_lock:
-        results = get_recommender().recommend(text, top_n=5, penalty=0.25)
+        recommender = get_recommender()
+        if isinstance(recommender, NocRecommender):
+            results = recommender.recommend(text, top_n=5, penalty=0.25)
+        else:
+            results = recommender.recommend(text, top_n=5)
     return results[["noc_code", "title", "illustrative_examples", "employment_requirements", "score"]].to_dict("records")
 
 

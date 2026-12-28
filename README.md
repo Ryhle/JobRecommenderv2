@@ -8,7 +8,7 @@ JobRecommenderv2 is a local prototype for exploring Canadian National Occupation
 
 1. The API reads the NOC 2021 Version 1.0 elements dataset and groups its descriptions by occupation code.
 2. The resume is split into sections and chunks. Experience and skills are weighted more heavily than education and other sections.
-3. The recommender combines TF-IDF matching with sentence embeddings from `all-mpnet-base-v2`. A heuristic education penalty can affect the ranking.
+3. By default, the recommender combines TF-IDF matching with sentence embeddings from `all-mpnet-base-v2`. A heuristic education penalty can affect the ranking. A lighter whole-resume TF-IDF baseline is also available.
 4. The React interface displays the top five occupation groups. Rankings are not confidence scores or proof that a person meets the requirements.
 
 When the server runs on your computer, the model and resume are processed locally. If the app is hosted elsewhere, resumes are sent to that server. This prototype lacks the security controls needed for public deployment.
@@ -86,9 +86,27 @@ Open the localhost URL printed by Vite, normally <http://127.0.0.1:5173/>. Vite 
 
 ### Vercel frontend
 
-The root `vercel.json` builds the React frontend when the Vercel project root is set to the repository root. It does not deploy FastAPI or the model. Deploy FastAPI separately, provision the model as described above, and replace `https://replace-with-backend.invalid` in `vercel.json` with the backend's public HTTPS origin before deploying. Until then, recommendation requests will fail. Do not use the frontend's own URL as the backend origin.
+The root `vercel.json` builds the React frontend when the Vercel project root is set to the repository root. It does not deploy FastAPI or the model. Deploy FastAPI separately and set the rewrite destination in `vercel.json` to the backend's public HTTPS origin followed by `/api/:path*`. Do not use the frontend's own URL as the backend origin.
 
 The backend receives uploaded resumes and needs appropriate security and privacy controls before public use.
+
+### Lightweight Render backend
+
+The Render deployment can use the notebook's whole-resume TF-IDF baseline without PyTorch, sentence-transformers, or a model download. Set the Render service's Root Directory to the repository root (leave it blank), then use:
+
+Build command:
+
+```bash
+pip install -r backend/requirements-render.txt
+```
+
+Start command:
+
+```bash
+NOC_RECOMMENDER_MODE=tfidf uvicorn backend.app:app --host 0.0.0.0 --port $PORT
+```
+
+Remove the previous model-download build command. The first request fits the TF-IDF index; later requests reuse it while the process remains running. Render's free instance has limited memory, so successful deployment and inference must still be verified. The default local mode remains `hybrid`, using `backend/requirements.txt` and the local model.
 
 ### Input limits
 
@@ -133,6 +151,6 @@ npm run build
 - **Frontend build not found:** Run `npm run build` in the `frontend` folder, then open the FastAPI URL.
 - **Model not found:** Complete the one-time model download above and keep the files in `models/all-mpnet-base-v2/`.
 - **No readable PDF text:** Try a text-based PDF or run OCR first.
-- **Slow first search:** Loading the model and preparing NOC embeddings happens on the first request. The API health endpoint only confirms that the server is reachable; it does not preload the model.
+- **Slow first search:** The first request prepares the selected recommender. The API health endpoint only confirms that the server is reachable; it does not initialize the recommender.
 
 Review files before committing or sharing. `.gitignore` does not remove files already tracked in a repository or erase them from existing Git history.

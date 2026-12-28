@@ -5,8 +5,10 @@ from fastapi.testclient import TestClient
 from fastapi.staticfiles import StaticFiles
 from PyPDF2 import PdfWriter
 from PyPDF2.generic import DecodedStreamObject, DictionaryObject, NameObject
+from sklearn.metrics.pairwise import cosine_similarity
 
 import backend.app as api
+from noc_recommender import clean_resume
 
 
 client = TestClient(api.app)
@@ -100,3 +102,34 @@ def test_missing_frontend_build_reports_error_without_breaking_api(monkeypatch, 
     assert "npm run build" in response.json()["detail"]
     assert client.get("/api/health").json() == {"status": "ok"}
     assert client.get("/api/unknown").status_code == 404
+
+
+def test_tfidf_mode_returns_notebook_baseline_results(monkeypatch):
+    monkeypatch.setenv("NOC_RECOMMENDER_MODE", "tfidf")
+    api.get_recommender.cache_clear()
+    try:
+        text = "Data analyst using Python and SQL to analyze data and create reports."
+        response = client.post("/api/recommendations", data={"text": text})
+        assert response.status_code == 200
+        results = response.json()["results"]
+        recommender = api.get_recommender()
+        scores = cosine_similarity(
+            recommender.tfidf.transform([clean_resume(text)]), recommender.tfidf_matrix
+        )[0]
+        expected = recommender.noc.iloc[scores.argsort()[-5:][::-1]]["noc_code"].tolist()
+        assert [result["noc_code"] for result in results] == expected
+        assert len(results) == 5
+    finally:
+        api.get_recommender.cache_clear()
+
+
+def test_invalid_recommender_mode_fails_explicitly(monkeypatch):
+    monkeypatch.setenv("NOC_RECOMMENDER_MODE", "invalid")
+    api.get_recommender.cache_clear()
+    try:
+        import pytest
+
+        with pytest.raises(ValueError, match="Unknown NOC_RECOMMENDER_MODE"):
+            api.get_recommender()
+    finally:
+        api.get_recommender.cache_clear()
