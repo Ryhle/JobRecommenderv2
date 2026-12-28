@@ -2,6 +2,7 @@ frontend/node_modules/
 frontend/dist/
 /models/
 /backup/
+/.env
 __pycache__/
 *.py[cod]
 models/
