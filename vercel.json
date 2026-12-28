@@ -7,7 +7,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://jobrecommenderv2.onrender.com."
+      "destination": "https://jobrecommenderv2.onrender.com/api/:path*"
     }
   ]
 }
