@@ -84,6 +84,12 @@ npm run dev
 
 Open the localhost URL printed by Vite, normally <http://127.0.0.1:5173/>. Vite proxies `/api` requests to FastAPI on port 8000. Rebuild the frontend before using the single-server view after changing React files.
 
+### Vercel frontend
+
+The root `vercel.json` builds the React frontend when the Vercel project root is set to the repository root. It does not deploy FastAPI or the model. Deploy FastAPI separately, provision the model as described above, and replace `https://replace-with-backend.invalid` in `vercel.json` with the backend's public HTTPS origin before deploying. Until then, recommendation requests will fail. Do not use the frontend's own URL as the backend origin.
+
+The backend receives uploaded resumes and needs appropriate security and privacy controls before public use.
+
 ### Input limits
 
 - PDF: maximum 5 MB and 30 pages; password-protected PDFs are not supported.
