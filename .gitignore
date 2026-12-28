@@ -3,3 +3,5 @@ frontend/dist/
 /models/
 __pycache__/
 *.py[cod]
+models/
+sample resume/
