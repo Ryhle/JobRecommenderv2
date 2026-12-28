@@ -44,7 +44,7 @@ if errorlevel 1 (
     goto :failed
 )
 
-"%PYTHON_EXE%" -c "import socket; s = socket.socket(); s.bind(('127.0.0.1', 8000))" >nul 2>&1
+"%PYTHON_EXE%" -c "import socket; s = socket.socket(); s.bind(('127.0.0.1', 12650))" >nul 2>&1
 if errorlevel 1 (
     echo ERROR: Port 8000 is unavailable. A server may already be running.
     echo Close the conflicting application and try again.
