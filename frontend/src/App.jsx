@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import portfolioLogo from './portfolio-logo.png';
 
 const SAMPLE = `PROFESSIONAL EXPERIENCE
 Data Analyst
@@ -96,7 +97,7 @@ function App() {
       <header className="topbar">
         <div className="topbar-inner">
           <a className="brand" href="/" aria-label="NOC Career Mapper home">
-            <span className="brand-mark"><Icon name="spark" size={23} /></span>
+            <img className="brand-mark" src={portfolioLogo} alt="" />
             <span>NOC <span className="brand-light">Career Mapper</span></span>
           </a>
           <span className="prototype-label"><span /> PROTOTYPE</span>
